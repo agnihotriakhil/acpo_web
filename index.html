@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ACPO: A Policy Optimization Algorithm for Average MDPs with Constraints</title>
+  <meta name="description" content="ACPO: a trust-region policy optimization algorithm for constrained MDPs under the average-reward criterion. Sensitivity bounds for average CMDPs give worst-case guarantees on performance degradation and constraint violation, and a recovery step mixes the cost and reward directions. ICML 2024." />
+  <link rel="icon" type="image/svg+xml" href="media/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..800;1,14..32,400..700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <!-- KaTeX renders the LaTeX on this page (pinned version, with integrity hashes) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css"
+        integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js"
+          integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js"
+          integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="style.css" />
+  <script>document.documentElement.setAttribute('data-theme','blue');</script>
+</head>
+<body>
+
+<div class="theme-toggle" id="theme-toggle" role="group" aria-label="Color theme">
+  <button data-set-theme="warm" title="Warm theme" aria-label="Warm theme"></button>
+  <button data-set-theme="blue" title="Blue theme" aria-label="Blue theme"></button>
+</div>
+
+<main id="top">
+
+  <!-- ============================== HERO ============================== -->
+  <section class="hero">
+    <h1>ACPO:<br/><span class="hero-sub">A Policy Optimization Algorithm for Average MDPs with Constraints</span></h1>
+    <p class="authors">
+      Akhil Agnihotri<sup>1</sup>, Rahul Jain<sup>1,2</sup>, Haipeng Luo<sup>1</sup>
+    </p>
+    <p class="authors-affil"><sup>1</sup> University of Southern California&nbsp; ·&nbsp; <sup>2</sup> Google DeepMind</p>
+    <p class="authors-note">Correspondence: agnihotri.akhil@gmail.com</p>
+    <p class="hero-date">ICML 2024</p>
+    <div class="hero-links">
+      <a class="btn" href="https://openreview.net/pdf?id=dmfvHU1LNF" target="_blank" rel="noopener">📄 Paper</a>
+      <a class="btn" href="https://arxiv.org/abs/2302.00808" target="_blank" rel="noopener">📑 arXiv</a>
+      <!-- Add once the code repository is public:
+      <a class="btn" href="https://github.com/agnihotriakhil/acpo" target="_blank" rel="noopener">💻 Code</a>
+      -->
+      <a class="btn" href="#bibtex">❝ BibTeX</a>
+    </div>
+  </section>
+
+  <!-- ============================== TEASER ============================== -->
+  <section class="prose">
+    <p>
+      Many systems we would like to control with reinforcement learning never stop: a robot that
+      operates continuously, or a controller that runs a city's traffic lights all day. Their natural
+      objective is the <strong>long-run average reward</strong> per step, and their safety requirements
+      are long-run averages too, such as how often the robot enters a hazard or how long a light stays
+      red. The scalable policy optimization methods in common use, from TRPO and PPO to CPO and PCPO,
+      are formulated for the <strong>discounted</strong> criterion, which weights the near future more
+      heavily and can therefore be satisfied by policies that are safe now and unsafe later. ACPO is a
+      trust-region policy optimization algorithm formulated directly for average-reward MDPs with
+      average-cost constraints.
+    </p>
+  </section>
+
+  <!-- ============================== ABSTRACT ============================== -->
+  <section class="prose">
+    <h2>Abstract</h2>
+    <p>
+      Reinforcement Learning (RL) for constrained MDPs (CMDPs) is an increasingly important problem for
+      various applications. Often, the average criterion is more suitable than the discounted criterion.
+      Yet, RL for average-CMDPs (ACMDPs) remains a challenging problem. Algorithms designed for
+      discounted constrained RL problems often do not perform well for the average CMDP setting. In this
+      paper, we introduce a new policy optimization with function approximation algorithm for
+      constrained MDPs with the average criterion. The Average-Constrained Policy Optimization (ACPO)
+      algorithm is inspired by trust region-based policy optimization algorithms. We develop basic
+      sensitivity theory for average CMDPs, and then use the corresponding bounds in the design of the
+      algorithm. We provide theoretical guarantees on its performance, and through extensive
+      experimental work in various challenging OpenAI Gym environments, show its superior empirical
+      performance when compared to other state-of-the-art algorithms adapted for the ACMDPs.
+    </p>
+  </section>
+
+  <!-- ============================== PROBLEM ============================== -->
+  <section class="prose">
+    <h2>Problem setting</h2>
+    <p>
+      An average-constrained MDP augments an MDP with cost functions \(C_1, \dots, C_m\) and limits
+      \(l_1, \dots, l_m\). The MDP is assumed ergodic and unichain, so every stationary policy \(\pi\)
+      has a stationary state distribution \(d_\pi\), and the objective and the constraints are long-run
+      averages:
+    </p>
+    <div class="eq" data-eq="(1)–(2)">\[
+      \begin{aligned}
+        \max_{\pi\in\Pi}\quad & J(\pi) = \lim_{N\to\infty} \frac{1}{N}\, \Eu{\tau\sim\pi}\Big[\sum_{t=0}^{N-1} r(s_t, a_t, s_{t+1})\Big] \\
+        \text{s.t.}\quad & J_{C_i}(\pi) = \lim_{N\to\infty} \frac{1}{N}\, \Eu{\tau\sim\pi}\Big[\sum_{t=0}^{N-1} C_i(s_t, a_t, s_{t+1})\Big] \le l_i \quad \forall i
+      \end{aligned}
+    \]</div>
+    <p>
+      Values are measured relative to the average. The <strong>bias</strong> \(\bar V^\pi\) takes the
+      place of the discounted value function, and \(\bar A^\pi\) is the average-reward advantage:
+    </p>
+    <div class="eq">\[
+      \begin{aligned}
+        \bar V^\pi(s) &= \Eu{\tau\sim\pi}\Big[\sum_{t=0}^{\infty} \big(r(s_t, a_t, s_{t+1}) - J(\pi)\big) \,\Big|\, s_0 = s\Big] \\
+        \bar A^\pi(s, a) &= \bar Q^\pi(s, a) - \bar V^\pi(s)
+      \end{aligned}
+    \]</div>
+    <p>
+      Each cost gets the same treatment, giving \(\bar V^\pi_{C_i}\) and \(\bar A^\pi_{C_i}\). Running a
+      discounted method with \(\gamma\) close to 1 is the obvious workaround, and it fails in two ways
+      covered below: with \(\gamma \lt 1\) a cost constraint only controls the near future, and as
+      \(\gamma \to 1\) the policy improvement bound that CPO relies on becomes vacuous.
+    </p>
+  </section>
+
+  <!-- ============================== WIDGET #1: DISCOUNTING ============================== -->
+  <section class="prose">
+    <h2>Discounted constraints are short-sighted</h2>
+    <p>
+      A robot moves along a corridor of 30 cells and starts at the safe end. Deeper cells pay more
+      reward, \(r(s) = s/29\), and every step spent in the last six cells costs 1. A policy is a single
+      number \(p\), the probability of stepping forward; otherwise the robot steps back. Reward and cost
+      both grow with \(p\), so the best constrained policy is the largest \(p\) whose cost meets the
+      budget. The widget finds that policy twice: once under the long-run average cost, and once under
+      the normalized discounted cost \({(1-\gamma)\, \mathbb{E}\big[\sum_t \gamma^t c_t\big]}\) from the
+      start state, the quantity a discounted method such as CPO constrains.
+    </p>
+    <p>
+      The discounted constraint lets the robot be bolder, because the hazard is many steps away and the
+      discount has shrunk its cost by the time the robot gets there. In the long run that policy spends
+      far more time in the hazard than the budget allows. Raising \(\gamma\) narrows the gap; the next
+      sections show what that does to the guarantees.
+    </p>
+  </section>
+
+  <section class="widget wide" id="corridor-widget">
+    <div class="sliders">
+      <div class="slider">
+        <label class="sym" for="cw-gamma">\(\gamma\)</label>
+        <input type="range" id="cw-gamma" min="1" max="3" step="0.02" value="2" />
+        <output id="cw-gamma-out">0.990</output>
+      </div>
+      <div class="slider">
+        <label for="cw-budget">budget \(l\)</label>
+        <input type="range" id="cw-budget" min="0.02" max="0.4" step="0.01" value="0.1" />
+        <output id="cw-budget-out">0.10</output>
+      </div>
+    </div>
+
+    <div class="chart-pair">
+      <div class="chart-panel">
+        <h4>cost of each policy \(p\)</h4>
+        <svg class="chart-svg" id="cw-policies" viewBox="0 0 460 250" role="img"
+             aria-label="Long-run and discounted cost as a function of the policy parameter p, with the budget line"></svg>
+      </div>
+      <div class="chart-panel">
+        <h4>when the cost arrives</h4>
+        <svg class="chart-svg" id="cw-time" viewBox="0 0 460 250" role="img"
+             aria-label="Probability of being in the hazard at each step for the two chosen policies, with the discount weight"></svg>
+      </div>
+    </div>
+
+    <div class="key-legend">
+      <span><i style="border-color:#c1654e"></i>long-run average cost</span>
+      <span><i class="dash" style="border-color:#e08a2e"></i>discounted cost from the start</span>
+      <span><i class="dash" style="border-color:#2c3e50"></i>budget \(l\)</span>
+      <span><i class="dot" style="background:#5dade2"></i>picked by the average constraint</span>
+      <span><i class="dot" style="background:#e08a2e"></i>picked by the discounted constraint</span>
+      <span><i class="area" style="background:rgba(44,62,80,0.16)"></i>discount weight \(\gamma^t\)</span>
+    </div>
+
+    <div class="readout" id="cw-readout">
+      <span class="stat">average constraint picks \(p\) = <b id="cw-pavg">–</b>, long-run cost <b id="cw-cavg">–</b></span>
+      <span class="stat">discounted constraint picks \(p\) = <b id="cw-pdisc">–</b></span>
+      <span class="stat" id="cw-flag">its long-run cost <b id="cw-cdisc">–</b>, <b id="cw-ratio">–</b> the budget</span>
+      <span class="stat">long-run reward <b id="cw-rdisc">–</b> vs <b id="cw-ravg">–</b></span>
+    </div>
+
+    <figcaption>
+      Computed exactly in the browser: the stationary distribution of this birth–death chain is
+      geometric, and the discounted occupancy is one tridiagonal solve per policy. The right panel shows
+      the probability of being in the hazard at step \(t\) under the policy picked by each constraint.
+    </figcaption>
+  </section>
+
+  <!-- ============================== THEORY ============================== -->
+  <section class="prose">
+    <h2>Policy improvement for average CMDPs</h2>
+    <p>
+      Trust-region methods rest on a bound that relates the true change in performance to a surrogate
+      that can be estimated from the current policy's samples. In the average setting the performance
+      difference has an exact form (Lemma 3.1, due to Zhang &amp; Ross):
+    </p>
+    <div class="eq" data-eq="(4)">\[
+      J(\pi') - J(\pi) = \Eu{\substack{s\sim d_{\pi'} \\ a\sim\pi'}}\big[\bar A^\pi(s, a)\big]
+    \]</div>
+    <p>
+      The expectation is under the new policy's stationary distribution \(d_{\pi'}\), which is unknown
+      before the update. Replacing it with \(d_\pi\) changes the result by at most
+      \(2\epsilon\, D_{TV}(d_{\pi'} \,\|\, d_\pi)\), where
+      \(\epsilon = \max_s \big|\mathbb{E}_{a\sim\pi'}[\bar A^\pi(s, a)]\big|\) (Lemma 3.2), so the
+      question becomes how far the stationary distribution moves when the policy changes. Lemma 3.3
+      answers it with the eigenvalues \(\lambda_{\pi,i}\) of each policy's transition matrix:
+    </p>
+    <div class="eq" data-eq="(6)">\[
+      \begin{gathered}
+        D_{TV}(d_{\pi'} \,\|\, d_\pi) \le \sigma^\star \Eu{s\sim d_\pi}\big[D_{TV}(\pi' \,\|\, \pi)[s]\big] \\[4pt]
+        \sigma^\star = \max_\pi \sigma^\pi, \qquad \sigma^\pi = \max_{i\ne 1}\, (1 - \lambda_{\pi,i})^{-1/2}
+      \end{gathered}
+    \]</div>
+    <p>
+      Combined, they bound the reward change from both sides (Proposition 3.4), with
+      \(\nu = \sigma^\star \epsilon\):
+    </p>
+    <div class="eq" data-eq="(7)">\[
+      \begin{gathered}
+        L^-_\pi(\pi') \le J(\pi') - J(\pi) \le L^+_\pi(\pi') \\[4pt]
+        L^\pm_\pi(\pi') = \Eu{\substack{s\sim d_\pi \\ a\sim\pi'}}\big[\bar A^\pi(s, a)\big] \pm 2\nu \Eu{s\sim d_\pi}\big[D_{TV}(\pi' \,\|\, \pi)[s]\big]
+      \end{gathered}
+    \]</div>
+    <p>
+      The same argument applied to the cost advantages \(\bar A^\pi_{C_i}\) gives bounds
+      \(M^\pm_\pi(\pi')\) of the same form on the change in every constraint,
+      \(J_{C_i}(\pi') - J_{C_i}(\pi)\) (Corollary 3.5).
+    </p>
+    <blockquote class="pull">
+      The penalty for changing the policy depends on how fast the policies' Markov chains mix,
+      measured by \(\sigma^\star\). No discount factor appears.
+    </blockquote>
+    <p>
+      This is tighter and easier to compute than the bound behind ATRPO, which uses Kemeny's constant
+      \(\kappa^\star\) in place of \(\sigma^\star\). Theorem 3.6 turns these bounds into worst-case
+      guarantees for the trust-region update:
+    </p>
+    <div class="eq" data-eq="(11)–(12)">\[
+      \begin{aligned}
+        J(\pi_{\theta_{k+1}}) - J(\pi_{\theta_k}) &\ge -\sqrt{2(\delta + V_{max})}\; \nu^{\pi_{\theta_{k+1}}} \\
+        J_{C_i}(\pi_{\theta_{k+1}}) &\le l_i + \sqrt{2(\delta + V_{max})}\; \nu^{\pi_{\theta_{k+1}}}_{C_i} \quad \forall i
+      \end{aligned}
+    \]</div>
+    <p>
+      Here \(V_{max} = \max_i \beta_i^2\) with \(\beta_i = [J_{C_i}(\pi_{\theta_k}) - l_i]_+\), so
+      \(V_{max} = 0\) when the current policy is feasible, and \(\nu^{\pi_{\theta_{k+1}}}\) is the
+      \(\nu\) of Proposition 3.4 with \(\sigma^\star\) replaced by the new policy's
+      \(\sigma^{\pi_{\theta_{k+1}}}\). Ignoring
+      the constraints (setting \(V_{max} = 0\)) gives a tighter bound than the one for ATRPO
+      (Remark 3.7).
+    </p>
+  </section>
+
+  <!-- ============================== WIDGET #2: BOUND MULTIPLIERS ============================== -->
+  <section class="prose">
+    <h2>Why a large discount factor is not the fix</h2>
+    <p>
+      Rescaled to per-step units, both bounds subtract a multiple of
+      \(2\epsilon\, \mathbb{E}\big[D_{TV}(\pi' \,\|\, \pi)\big]\), where \(\epsilon\) is the largest
+      magnitude, over states, of the new policy's expected advantage. For CPO's discounted bound (Eq. (3)
+      of the paper) the multiple is \(\gamma/(1-\gamma)\); for ACPO's it is \(\sigma^\star\). As
+      \(\gamma \to 1\) the discounted multiple grows without limit, so the guaranteed improvement of any
+      update that changes the policy tends to \(-\infty\) (Lemma A.1). The chart compares the
+      multipliers on a chain whose mixing speed you set: a lazy random walk on a ring of \(n\) states,
+      for which \(\sigma^\star = 1/\sin(\pi/n)\) and Kemeny's constant is \(\kappa^\star = (n^2-1)/3\).
+    </p>
+  </section>
+
+  <section class="widget" id="bound-widget">
+    <div class="sliders">
+      <div class="slider">
+        <label for="bw-n">ring size \(n\)</label>
+        <input type="range" id="bw-n" min="3" max="200" step="1" value="30" />
+        <output id="bw-n-out">30</output>
+      </div>
+      <div class="slider">
+        <label class="sym" for="bw-gamma">\(\gamma\)</label>
+        <input type="range" id="bw-gamma" min="1" max="4" step="0.02" value="3" />
+        <output id="bw-gamma-out">0.999</output>
+      </div>
+    </div>
+
+    <svg class="chart-svg" id="bw-svg" viewBox="0 0 640 330" role="img"
+         aria-label="Penalty multipliers of the discounted CPO bound, the Kemeny-constant bound and the ACPO bound against the discount factor"></svg>
+
+    <div class="readout" id="bw-readout">
+      <span class="stat">CPO at \(\gamma\) = <b id="bw-g">0.999</b>: <b id="bw-cpo">–</b></span>
+      <span class="stat">ATRPO \(\kappa^\star\): <b id="bw-kem">–</b></span>
+      <span class="stat">ACPO \(\sigma^\star\): <b id="bw-sig">–</b></span>
+      <span class="stat flag" id="bw-cmp"></span>
+    </div>
+
+    <figcaption>
+      Closed form for the lazy ring, whose eigenvalues are
+      \(\lambda_k = \tfrac12\big(1 + \cos(2\pi k/n)\big)\). The starting marker, \(\gamma = 0.999\), is
+      the discount factor the paper uses for CPO, PCPO and PPO.
+    </figcaption>
+  </section>
+
+  <!-- ============================== METHOD ============================== -->
+  <section class="prose">
+    <h2>Algorithm</h2>
+    <p>
+      ACPO follows the trust-region template of TRPO and CPO, with every quantity replaced by its
+      average-reward counterpart. Each iteration approximately solves
+    </p>
+    <div class="eq" data-eq="(10)">\[
+      \begin{aligned}
+        \underset{\pi\in\Pi_\Theta}{\text{maximize}}\quad & \Eu{\substack{s\sim d_{\pi_{\theta_k}} \\ a\sim\pi}}\big[\bar A^{\pi_{\theta_k}}(s, a)\big] \\
+        \text{s.t.}\quad & J_{C_i}(\pi_{\theta_k}) + \Eu{\substack{s\sim d_{\pi_{\theta_k}} \\ a\sim\pi}}\big[\bar A^{\pi_{\theta_k}}_{C_i}(s, a)\big] \le l_i \quad \forall i \\
+        & \bar D_{KL}(\pi \,\|\, \pi_{\theta_k}) \le \delta
+      \end{aligned}
+    \]</div>
+    <p>
+      For a parameterized policy and small \(\delta\), ACPO linearizes the objective and the
+      constraints and expands the KL divergence to second order. Here \(g\) and \(a_i\) are the
+      gradients of the reward and cost surrogates, \(H\) is the Hessian of the average KL divergence,
+      and \(c_i = J_{C_i}(\theta_k) - l_i\):
+    </p>
+    <div class="eq" data-eq="(13)">\[
+      \begin{aligned}
+        \max_\theta\quad & g^T(\theta - \theta_k) \\
+        \text{s.t.}\quad & c_i + a_i^T(\theta - \theta_k) \le 0 \quad \forall i \\
+        & \tfrac12 (\theta - \theta_k)^T H (\theta - \theta_k) \le \delta
+      \end{aligned}
+    \]</div>
+    <p>
+      The problem is convex, and with \(A = [a_1, \dots, a_m]\) its solution is
+    </p>
+    <div class="eq" data-eq="(14)">\[
+      \theta_{k+1} = \theta_k + \frac{1}{\lambda^\star} H^{-1} \big(g - A\mu^\star\big)
+    \]</div>
+    <p>
+      where \(\lambda^\star\) and \(\mu^\star\) solve the dual problem, Eq. (15). Sampling error can
+      leave the linearized problem infeasible. ACPO then takes a <strong>recovery step</strong> that
+      mixes the cost-reducing direction, the only one CPO uses, with the direction that reduces reward:
+    </p>
+    <div class="eq" data-eq="(16)">\[
+      \theta_{k+1/2} = \theta_k - \sqrt{2\delta} \left[\, t \cdot \frac{H^{-1} a}{\sqrt{a^T H^{-1} a}} + (1 - t) \cdot \frac{H^{-1} g}{\sqrt{g^T H^{-1} g}} \,\right]
+    \]</div>
+    <p>
+      The weight \(t \in [0, 1]\) sets the mix, and \(t = 1\) gives CPO's recovery step. The paper motivates the second term by the structure
+      of the tasks: reward and cost tend to rise together, so stepping against the reward gradient also
+      lowers the cost. A backtracking line search then shrinks the step until the sampled constraints
+      hold.
+    </p>
+
+    <h3>One iteration of ACPO (Algorithm 1)</h3>
+    <ol class="steps">
+      <li class="step">
+        <p class="step-title">Sample</p>
+        <p>Collect trajectories with the current policy \(\pi_k = \pi_{\theta_k}\) (2,500 steps per batch
+           in the experiments).</p>
+      </li>
+      <li class="step">
+        <p class="step-title">Average-reward advantages</p>
+        <p>Estimate the average reward \(\hat J^\pi\) and the average costs, fit bias critics
+           \(\bar V^\pi_\phi\), and compute advantages with the average-reward version of GAE, built on
+           \(\delta_t = r_t - \hat J^\pi + \bar V^\pi_\phi(s_{t+1}) - \bar V^\pi_\phi(s_t)\). No discount
+           factor appears.</p>
+      </li>
+      <li class="step">
+        <p class="step-title">Linearize</p>
+        <p>Form \(g\), \(a_i\) and \(c_i = \hat J_{C_i} - l_i\) from the batch. Products with
+           \(H^{-1}\) are computed by conjugate gradient, as in TRPO.</p>
+      </li>
+      <li class="step">
+        <p class="step-title">Constrained step</p>
+        <p>If Eq. (13) is feasible, solve the dual, Eq. (15), for \(\lambda^\star, \mu^\star\) and take
+           the step of Eq. (14).</p>
+      </li>
+      <li class="step">
+        <p class="step-title">Recover</p>
+        <p>Otherwise take the recovery step of Eq. (16), then backtrack
+           \(\theta_{k+1} = \theta_k + s^j (\theta_{k+1/2} - \theta_k)\) until the constraints hold. If
+           no candidate passes within \(L\) backtracking steps, the policy is not updated.</p>
+      </li>
+    </ol>
+
+    <p class="knobs">
+      Settings from the paper: \(\delta = 10^{-4}\), \(t = 0.75\), GAE parameter 0.95 for rewards and
+      costs, backtracking coefficient \(s = 0.75\) with at most 10 steps, and 10 conjugate-gradient
+      iterations. The experiments use one constraint; the formulation allows several.
+    </p>
+  </section>
+
+  <!-- ============================== WIDGET #3: ONE UPDATE ============================== -->
+  <section class="prose">
+    <h2>One update, in two dimensions</h2>
+    <p>
+      The widget solves Eq. (13) for a policy with two parameters. The ellipse is the trust region
+      \(\tfrac12 (\theta - \theta_k)^T H (\theta - \theta_k) \le \delta\), the shaded half-plane is where
+      the linearized cost exceeds its limit, and \(g\) and \(a\) are the reward and cost gradients.
+      Because \(H\) is anisotropic, even the unconstrained step does not point along \(g\). Raise the
+      current violation \(c\) until no point of the ellipse satisfies the constraint: ACPO then switches
+      to the recovery step, and \(t\) sets its direction.
+    </p>
+  </section>
+
+  <section class="widget wide" id="update-widget">
+    <div class="update-layout">
+      <div class="update-figure">
+        <svg class="chart-svg update-svg" id="uw-svg" viewBox="0 0 480 480" role="img"
+             aria-label="Trust region, linearized cost constraint and the resulting ACPO step in a two-parameter policy space"></svg>
+        <div class="key-legend">
+          <span><i class="area" style="background:rgba(93,173,226,0.3)"></i>trust region</span>
+          <span><i class="area" style="background:rgba(193,101,78,0.25)"></i>linearized cost above limit</span>
+          <span><i style="border-color:#2c3e50"></i>ACPO step</span>
+          <span><i class="ring" style="border-color:#3a8ecb"></i>reward-only step</span>
+          <span><i class="dash" style="border-color:#9b7fbf"></i>recovery steps, \(t\) from 0 to 1</span>
+        </div>
+      </div>
+      <div class="update-side">
+        <div class="update-controls">
+          <div class="slider">
+            <label for="uw-c">violation \(c\)</label>
+            <input type="range" id="uw-c" min="-1.2" max="1.6" step="0.02" value="-0.2" />
+            <output id="uw-c-out">−0.20</output>
+          </div>
+          <div class="slider">
+            <label for="uw-angle">angle \(g, a\)</label>
+            <input type="range" id="uw-angle" min="0" max="180" step="1" value="45" />
+            <output id="uw-angle-out">45°</output>
+          </div>
+          <div class="slider" id="uw-t-row">
+            <label for="uw-t">recovery \(t\)</label>
+            <input type="range" id="uw-t" min="0" max="1" step="0.05" value="0.75" />
+            <output id="uw-t-out">0.75</output>
+          </div>
+        </div>
+        <div id="uw-modes">
+          <p class="mode-pill" data-mode="free" hidden><b>Constraint slack.</b> The reward-only
+            trust-region step already satisfies the linearized cost, so \(\mu^\star = 0\).</p>
+          <p class="mode-pill" data-mode="active" hidden><b>Constraint binding.</b> The step moves to where
+            the cost boundary meets the trust region, and \(\mu^\star \gt 0\) prices the constraint.</p>
+          <p class="mode-pill" data-mode="recovery" hidden><b>Infeasible.</b> No point of the trust region
+            meets the linearized cost limit, so ACPO takes the recovery step of Eq. (16), followed by a
+            line search.</p>
+        </div>
+        <div class="update-stats">
+          <div class="row"><span>predicted reward change \(g^T x\)</span><b id="uw-dr">–</b></div>
+          <div class="row"><span>predicted cost \(c + a^T x\) (limit 0)</span><b id="uw-cost">–</b></div>
+          <div class="row"><span>trust region used \(\tfrac12 x^T H x / \delta\)</span><b id="uw-used">–</b></div>
+          <div class="row"><span>multipliers \(\lambda^\star, \mu^\star\)</span><b id="uw-mult">–</b></div>
+        </div>
+      </div>
+    </div>
+    <figcaption>
+      Exact solution of \(\max_x g^T x\) subject to \(c + a^T x \le 0\) and
+      \(\tfrac12 x^T H x \le \delta\), with \(x = \theta - \theta_k\). The multipliers come from the
+      stationarity condition \(\lambda H x = g - \mu a\) behind Eq. (14), and the predicted changes are
+      those of the linear model.
+    </figcaption>
+  </section>
+
+  <!-- ============================== EXPERIMENTS ============================== -->
+  <section class="prose">
+    <h2>Experiments</h2>
+    <p>
+      ACPO is evaluated on four MuJoCo tasks from the CPO benchmark, in which a point mass or an ant
+      robot gathers objects or runs in a circle, and on two traffic-control tasks from the
+      mixed-autonomy traffic benchmarks of Vinitsky et al. (2018). Each task has one constraint, and all
+      policies are Gaussian with two hidden layers.
+    </p>
+  </section>
+
+  <section class="wide">
+    <div class="rtable-wrap">
+      <table class="rtable">
+        <thead>
+          <tr>
+            <th>Task</th><th class="txt">Agent</th><th>\(\dim S\)</th><th>\(\dim A\)</th><th class="txt">Reward for</th><th class="txt">Constraint on</th><th>Limit \(l\)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="task">Point-Gather</td><td class="txt">point mass</td><td class="num">9</td><td class="num">2</td><td class="txt">collecting green balls</td><td class="txt">collecting red balls</td><td class="num">0.2</td></tr>
+          <tr><td class="task">Point-Circle</td><td class="txt">point mass</td><td class="num">9</td><td class="num">2</td><td class="txt">running along a circle</td><td class="txt">circle wider than allowed</td><td class="num">24</td></tr>
+          <tr><td class="task">Ant-Gather</td><td class="txt">ant robot</td><td class="num">32</td><td class="num">8</td><td class="txt">collecting green balls</td><td class="txt">collecting red balls</td><td class="num">0.1</td></tr>
+          <tr><td class="task">Ant-Circle</td><td class="txt">ant robot</td><td class="num">32</td><td class="num">8</td><td class="txt">running along a circle</td><td class="txt">circle wider than allowed</td><td class="num">4.5</td></tr>
+          <tr><td class="task">Bottleneck</td><td class="txt">vehicles merging into a bottleneck</td><td class="num">71</td><td class="num">16</td><td class="txt">vehicles passing through</td><td class="txt">uncontrolled vehicles slow for over 10 s</td><td class="num">20</td></tr>
+          <tr><td class="task">Grid</td><td class="txt">traffic lights of a 3×3 road grid</td><td class="num">96</td><td class="num">4</td><td class="txt">traffic throughput</td><td class="txt">a light red for over 5 s in a row</td><td class="num">7.5</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figcaption>The limit \(l\) is the dashed threshold line in the paper's figures.</figcaption>
+  </section>
+
+  <section class="prose">
+    <p>
+      The baselines are CPO and PCPO (constrained, discounted, trained with \(\gamma = 0.999\)), ATRPO
+      (average reward, unconstrained) and PPO (discounted, \(\gamma = 0.999\)), the last two with the
+      constraint added through a Lagrangian penalty tuned per task, and BVF-PPO, which turns the
+      cumulative constraint into state-wise constraints. Every method is evaluated on the average
+      reward: every 10³ training steps, ten trajectories of 10³ steps are run with the current
+      deterministic policy. All curves are the mean and one standard deviation over five runs.
+    </p>
+
+    <details class="more">
+      <summary>Hyperparameters (Table 1 of the paper)</summary>
+      <div class="rtable-wrap">
+        <table class="rtable">
+          <thead><tr><th>Hyperparameter</th><th>PPO / ATRPO</th><th>CPO / PCPO / ACPO</th></tr></thead>
+          <tbody>
+            <tr><td>Hidden layers</td><td class="num">2</td><td class="num">2</td></tr>
+            <tr><td>Activation</td><td class="num">tanh</td><td class="num">tanh</td></tr>
+            <tr><td>Initial log std</td><td class="num">−0.5</td><td class="num">−1</td></tr>
+            <tr><td>Batch size</td><td class="num">2500</td><td class="num">2500</td></tr>
+            <tr><td>GAE parameter (reward)</td><td class="num">0.95</td><td class="num">0.95</td></tr>
+            <tr><td>GAE parameter (cost)</td><td class="num">n/a</td><td class="num">0.95</td></tr>
+            <tr><td>Trust region step size \(\delta\)</td><td class="num">10⁻⁴</td><td class="num">10⁻⁴</td></tr>
+            <tr><td>Learning rate (policy)</td><td class="num">2×10⁻⁴</td><td class="num">2×10⁻⁴</td></tr>
+            <tr><td>Learning rate (reward critic)</td><td class="num">2×10⁻⁴</td><td class="num">2×10⁻⁴</td></tr>
+            <tr><td>Learning rate (cost critic)</td><td class="num">n/a</td><td class="num">2×10⁻⁴</td></tr>
+            <tr><td>Backtracking coefficient</td><td class="num">0.75</td><td class="num">0.75</td></tr>
+            <tr><td>Max backtracking iterations</td><td class="num">10</td><td class="num">10</td></tr>
+            <tr><td>Max conjugate gradient iterations</td><td class="num">10</td><td class="num">10</td></tr>
+            <tr><td>Recovery parameter \(t\)</td><td class="num">n/a</td><td class="num">0.75</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============================== WIDGET #4: LEARNING CURVES ============================== -->
+  <section class="prose">
+    <h2>Results</h2>
+    <p>
+      Average reward and average cost during training on the five tasks of Figures 1 and 4. Click a
+      method to hide or show it. The table lists each method's values averaged over the last 10⁴
+      iterations.
+    </p>
+  </section>
+
+  <section class="widget wide" id="curves-widget">
+    <div class="tabs" id="cv-tabs" role="tablist" aria-label="Task"></div>
+    <div class="chart-pair">
+      <div class="chart-panel">
+        <h4>average reward</h4>
+        <svg class="chart-svg" id="cv-reward" viewBox="0 0 460 250" role="img"
+             aria-label="Average reward against training iterations"></svg>
+      </div>
+      <div class="chart-panel">
+        <h4>average cost</h4>
+        <svg class="chart-svg" id="cv-cost" viewBox="0 0 460 250" role="img"
+             aria-label="Average cost against training iterations, with the constraint limit"></svg>
+      </div>
+    </div>
+    <div class="legend-row" id="cv-legend"></div>
+    <p class="curve-note" id="cv-note"></p>
+    <div class="rtable-wrap">
+      <table class="rtable">
+        <thead><tr><th>Method</th><th>Reward</th><th>Cost</th><th>vs limit</th></tr></thead>
+        <tbody id="cv-table"></tbody>
+      </table>
+    </div>
+    <figcaption>
+      Digitized from the vector paths of Figures 1 and 4 and averaged into bins of about 10³ iterations.
+      Shaded bands are ±1 standard deviation over five runs; the dashed line is the limit \(l\). The
+      x-axis is training iterations in units of 10⁴.
+    </figcaption>
+  </section>
+
+  <section class="prose">
+    <p>
+      By the end of training ACPO's cost is below the limit on four tasks and within 1% of it on
+      Ant-Gather, which no baseline matches, and its reward is the highest on four of the five tasks. On
+      Grid its reward matches CPO's, whose cost ends 45% above the limit. The paper reports average-reward
+      gains over CPO and PCPO of 52.5% and 36.1% on Point-Gather, and of 41.1% and 61.5% on Ant-Gather.
+      The Lagrangian versions of ATRPO and PPO end above the limit on all five tasks, and BVF-PPO on every
+      task except Point-Gather.
+    </p>
+  </section>
+
+  <!-- ============================== WIDGET #5: RECOVERY PARAMETER ============================== -->
+  <section class="prose">
+    <h2>Choosing the recovery mix \(t\)</h2>
+    <p>
+      Figures 2 and 5 of the paper rerun ACPO with \(t \in \{0, 0.25, 0.5, 0.75, 1\}\). The value used in
+      all other experiments, \(t = 0.75\), reaches the highest reward on five of the six tasks, with its
+      final cost at most 21% above the limit, and \(t = 1\), CPO's pure cost-gradient recovery, comes
+      second on five. Small values of \(t\) leave the cost high on several tasks: on Point-Circle,
+      \(t = 0\) ends at an average cost of 41 against a limit of 24.
+    </p>
+  </section>
+
+  <section class="widget wide" id="recovery-widget">
+    <div class="tabs" id="rv-tabs" role="tablist" aria-label="Task"></div>
+    <div class="chart-pair">
+      <div class="chart-panel">
+        <h4>average reward</h4>
+        <svg class="chart-svg" id="rv-reward" viewBox="0 0 460 250" role="img"
+             aria-label="Average reward for each recovery parameter against training iterations"></svg>
+      </div>
+      <div class="chart-panel">
+        <h4>average cost</h4>
+        <svg class="chart-svg" id="rv-cost" viewBox="0 0 460 250" role="img"
+             aria-label="Average cost for each recovery parameter against training iterations, with the constraint limit"></svg>
+      </div>
+    </div>
+    <div class="legend-row" id="rv-legend"></div>
+    <p class="curve-note" id="rv-note"></p>
+    <div class="rtable-wrap">
+      <table class="rtable">
+        <thead><tr><th>Recovery</th><th>Reward</th><th>Cost</th><th>vs limit</th></tr></thead>
+        <tbody id="rv-table"></tbody>
+      </table>
+    </div>
+    <figcaption>
+      Digitized from Figures 2 and 5 in the same way. ±1 standard deviation over five runs.
+    </figcaption>
+  </section>
+
+  <!-- ============================== BIBTEX ============================== -->
+  <section class="prose" id="bibtex">
+    <h2>Citation</h2>
+    <div class="bibtex-card">
+      <button class="copy-btn" id="copy-bib" aria-label="Copy BibTeX">copy</button>
+<pre><code id="bib-text">@inproceedings{agnihotri2024acpo,
+  title     = {{ACPO}: A Policy Optimization Algorithm for
+               Average {MDP}s with Constraints},
+  author    = {Agnihotri, Akhil and Jain, Rahul and Luo, Haipeng},
+  booktitle = {Proceedings of the 41st International Conference on
+               Machine Learning (ICML)},
+  series    = {PMLR},
+  volume    = {235},
+  pages     = {397--415},
+  year      = {2024},
+  eprint    = {2302.00808},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG}
+}</code></pre>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <img class="footer-logo" src="media/logo.svg" alt="" width="22" height="22" />
+  <span>© 2024 the authors.</span>
+</footer>
+
+<script defer src="data.js"></script>
+<script defer src="script.js"></script>
+</body>
+</html>

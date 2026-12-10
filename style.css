@@ -1,0 +1,980 @@
+/* ============================================================
+   ACPO project site — shared base styles, matching the e-COP,
+   MOPO and FPL project pages: same theme system, fonts, and
+   building-block classes. The "ACPO-specific additions" block
+   at the bottom adds the widgets unique to this paper.
+   ============================================================ */
+
+/* warm (pi.website-inspired) — the default */
+:root, :root[data-theme="warm"] {
+  --bg: #f3eee3;
+  --bg-soft: #ece5d6;
+  --ink: #2d2719;
+  --ink-soft: #5c5240;
+  --ink-deep: #211b10;
+  --sky: #bb7a4f;
+  --sky-deep: #8f5a31;
+  --sky-mid: #cf9d70;
+  --sky-light: #e4d5ba;
+  --sky-pale: #f3eee3;
+  --line: rgba(45, 39, 25, 0.14);
+  --muted: 92, 82, 64;
+  --stripe: 170, 138, 95;
+}
+
+/* blue (flappingairplanes-inspired) — the original */
+:root[data-theme="blue"] {
+  --bg: #d7efff;
+  --bg-soft: #eef8ff;
+  --ink: #1a1a2e;
+  --ink-soft: #2c3e50;
+  --ink-deep: #0a1220;
+  --sky: #5dade2;
+  --sky-deep: #3a8ecb;
+  --sky-mid: #73b8ee;
+  --sky-light: #b2dcfa;
+  --sky-pale: #d7efff;
+  --line: rgba(10, 18, 32, 0.12);
+  --muted: 44, 62, 80;
+  --stripe: 93, 173, 226;
+}
+
+:root {
+  --radius: 14px;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --font-head: "Space Grotesk", var(--font-body);
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------- footer ---------------- */
+
+.site-footer {
+  margin-top: 96px;
+  padding: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 0.85rem;
+  color: rgba(var(--muted), 0.55);
+}
+
+.footer-logo { width: 22px; height: 22px; border-radius: 6px; opacity: 0.9; }
+
+/* ---------------- layout ---------------- */
+
+main { padding: 0 20px; }
+
+.prose, .hero {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.wide { max-width: 980px; margin-left: auto; margin-right: auto; }
+
+section.prose { margin-top: 64px; }
+
+/* ---------------- hero ---------------- */
+
+.hero {
+  text-align: center;
+  padding: 80px 0 28px;
+}
+
+.hero h1 {
+  font-family: var(--font-head);
+  font-size: clamp(2.2rem, 6vw, 3.6rem);
+  line-height: 1.08;
+  margin: 0 0 18px;
+  color: var(--ink-deep);
+  letter-spacing: -0.015em;
+}
+
+.hero-sub { color: var(--sky-deep); }
+
+.authors { font-size: 0.95rem; color: var(--ink-soft); margin: 0; }
+.authors .affil { color: rgba(var(--muted), 0.65); }
+.authors-affil { font-size: 0.92rem; color: rgba(var(--muted), 0.75); margin: 5px 0 0; }
+.authors-note { font-size: 0.75rem; color: rgba(var(--muted), 0.5); margin: 4px 0 0; }
+
+.hero-date {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--sky-deep);
+  margin: 14px 0 24px;
+}
+
+.hero-links { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 28px; }
+
+.btn {
+  display: inline-block;
+  padding: 9px 20px;
+  border-radius: 999px;
+  background: var(--ink-deep);
+  color: #fff;
+  text-decoration: none;
+  font-size: 0.92rem;
+  font-weight: 600;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.btn:hover { background: var(--sky-deep); transform: translateY(-1px); }
+
+/* ---------------- typography ---------------- */
+
+.prose h2 {
+  font-family: var(--font-head);
+  font-size: 1.85rem;
+  line-height: 1.2;
+  margin: 0 0 18px;
+  color: var(--ink-deep);
+  letter-spacing: -0.01em;
+}
+
+.prose h3 {
+  font-family: var(--font-head);
+  font-size: 1.2rem;
+  margin: 34px 0 10px;
+  color: var(--ink-deep);
+}
+
+.prose p { margin: 0 0 18px; text-align: justify; text-justify: inter-word; hyphens: auto; }
+
+.prose strong { color: var(--ink-deep); }
+
+.prose a { color: var(--sky-deep); }
+
+blockquote.pull {
+  margin: 32px 0;
+  padding: 22px 26px;
+  border-left: 4px solid var(--sky);
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 1.12rem;
+  line-height: 1.55;
+  color: var(--ink-deep);
+}
+
+.try-hint { font-weight: 600; color: var(--sky-deep); }
+
+/* ---------------- media frames + placeholders ---------------- */
+
+figure.media { margin: 36px auto; }
+
+.media-frame {
+  position: relative;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  min-height: 120px;
+}
+
+.media-frame video,
+.media-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* dashed slot shown until the media file exists */
+.media-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  padding: 48px 20px;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.5)),
+    repeating-linear-gradient(-45deg, transparent 0 14px, rgba(var(--stripe), 0.13) 14px 28px);
+  border: 2px dashed var(--sky-light);
+  border-radius: var(--radius);
+}
+
+.media-placeholder code {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--sky-deep);
+}
+
+.media-frame.loaded .media-placeholder { display: none; }
+
+/* placeholders for empty frames keep aspect */
+.media-frame:not(.loaded) { aspect-ratio: 16 / 9; }
+.media-frame:not(.loaded) video,
+.media-frame:not(.loaded) img { position: absolute; inset: 0; }
+
+figcaption {
+  margin-top: 12px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  text-align: center;
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ---------------- prompt blocks ---------------- */
+
+.prompt-block {
+  background: var(--ink-deep);
+  color: #e8eef5;
+  border-radius: var(--radius);
+  padding: 18px 22px;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.7;
+  overflow-x: auto;
+  margin: 24px 0;
+}
+
+.prompt-block.slim { margin: 18px auto; max-width: 720px; }
+
+.prompt-block .pk { color: var(--sky-mid); font-weight: 600; }
+.prompt-block .pv { color: #ffd479; }
+
+/* ---------------- results chart ---------------- */
+
+.chart-card {
+  margin: 36px auto;
+  padding: 26px 28px 18px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.chart-title {
+  font-family: var(--font-head);
+  font-weight: 600;
+  margin: 0 0 18px;
+  color: var(--ink-deep);
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 200px 1fr 44px;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-size: 0.88rem;
+}
+
+.bar-label { color: var(--ink-soft); text-align: right; }
+
+.bar-track {
+  background: rgba(10, 18, 32, 0.06);
+  border-radius: 999px;
+  height: 18px;
+  overflow: hidden;
+}
+
+.bar {
+  width: var(--w);
+  height: 100%;
+  border-radius: 999px;
+  background: var(--sky-light);
+  animation: grow 0.9s ease both;
+}
+
+/* paper Fig. 3 method colors */
+.bar.bc  { background: var(--m-bc); }
+.bar.fbc { background: var(--m-fbc); }
+.bar.spp { background: var(--m-spp); }
+.bar.spc { background: var(--m-spc); }
+.bar.fpl { background: var(--m-fpl); }
+
+.bar-row.ours .bar-label,
+.bar-row.ours .bar-val { font-weight: 700; color: var(--ink-deep); }
+
+.bar-val { font-family: var(--font-mono); font-size: 0.8rem; }
+
+@keyframes grow { from { width: 0; } }
+
+.chart-card figcaption { margin-top: 14px; }
+
+/* ---------------- widgets ---------------- */
+
+.widget {
+  margin: 36px auto;
+  padding: 26px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  max-width: 820px;
+}
+
+.widget figure.media { margin: 18px 0 0; }
+.widget figcaption { margin-top: 10px; }
+
+/* tabs (comparison tasks) */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+  justify-content: center;
+}
+
+.tab {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tab:hover { border-color: var(--sky); color: var(--sky-deep); }
+
+.tab.active {
+  background: var(--ink-deep);
+  border-color: var(--ink-deep);
+  color: #fff;
+}
+
+/* side-by-side grid */
+#compare-widget { max-width: 980px; }
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 16px;
+  align-items: center;
+}
+
+.compare-grid figure.media { margin: 0; }
+
+.vs-badge {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: #fff;
+  background: var(--sky-deep);
+  border-radius: 999px;
+  padding: 8px 12px;
+}
+
+.vs-label {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.ours-label { color: var(--sky-deep); }
+
+/* baseline selector: clean pill toggle (replaces the native dropdown) */
+.cmp-toggle {
+  display: inline-flex;
+  border-radius: 999px;
+  background: rgba(10, 18, 32, 0.05);
+  padding: 3px;
+  gap: 2px;
+}
+
+.cmp-base-btn {
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 6px 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.cmp-base-btn:hover { color: var(--sky-deep); }
+.cmp-base-btn.active {
+  background: var(--ink-deep);
+  color: #fff;
+  box-shadow: 0 1px 4px rgba(10, 18, 32, 0.2);
+}
+
+/* per-task caption under the comparison */
+.cmp-caption {
+  max-width: 760px;
+  margin: 20px auto 0;
+  padding: 14px 22px;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 0.95rem;
+  font-style: italic;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+/* per-bowl selector shown only for the cube comparison */
+.cmp-bowls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: -8px 0 20px;
+}
+.cmp-bowls[hidden] { display: none; }
+.cmp-bowls-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+  margin-right: 4px;
+}
+
+/* per-bowl selector on the cube task video */
+.band-bowls {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.band-bowl {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.band-bowl:hover { border-color: var(--sky); }
+.band-bowl.active { background: var(--ink-deep); border-color: var(--ink-deep); color: #fff; }
+
+/* segmented controls */
+.seg { display: flex; align-items: center; gap: 8px; }
+
+.seg-title {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+}
+
+.seg-btn {
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 600;
+  padding: 8px 16px;
+  border: 2px solid var(--line);
+  background: #fff;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.seg-btn:first-of-type { border-radius: 999px 0 0 999px; }
+.seg-btn:last-of-type { border-radius: 0 999px 999px 0; margin-left: -2px; }
+.seg-btn.active { background: var(--ink-deep); border-color: var(--ink-deep); color: #fff; }
+
+/* ---------------- bibtex ---------------- */
+
+.bibtex-card {
+  position: relative;
+  background: var(--ink-deep);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+}
+
+.bibtex-card pre { margin: 0; overflow-x: auto; }
+
+.bibtex-card code {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: #e8eef5;
+}
+
+.copy-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 238, 245, 0.3);
+  background: transparent;
+  color: #e8eef5;
+  cursor: pointer;
+}
+
+.copy-btn:hover { background: var(--sky-deep); border-color: var(--sky-deep); }
+
+/* ---------------- responsive ---------------- */
+
+@media (max-width: 760px) {
+  .hero { padding-top: 56px; }
+  .compare-grid { grid-template-columns: 1fr; }
+  .vs-badge { justify-self: center; }
+  .bar-row { grid-template-columns: 120px 1fr 40px; font-size: 0.78rem; }
+}
+
+/* ---------------- theme toggle ---------------- */
+
+.theme-toggle {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 200;
+  display: none; /* occluded — blue palette is the default; set to flex to re-enable */
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.theme-toggle button {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  padding: 0;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.theme-toggle button:hover { transform: scale(1.1); }
+.theme-toggle button[data-set-theme="warm"] { background: linear-gradient(135deg, #f3eee3 45%, #bb7a4f 55%); }
+.theme-toggle button[data-set-theme="blue"] { background: linear-gradient(135deg, #d7efff 45%, #5dade2 55%); }
+.theme-toggle button.active { border-color: var(--ink-deep); }
+
+@media (max-width: 760px) {
+  .theme-toggle { top: 10px; right: 10px; }
+}
+
+
+/* ============================================================
+   ================  ACPO-SPECIFIC ADDITIONS  =================
+   Widgets for the ACPO paper: the discounting explorer, the
+   bound-multiplier chart, the 2-D update geometry, and the two
+   learning-curve viewers. Math is LaTeX rendered by KaTeX; the
+   other building blocks (stepper, sliders, chart panels,
+   tables) are the same as on the e-COP page.
+   ============================================================ */
+
+/* ---- KaTeX ---- */
+/* never inherit the uppercase / letter-spaced label styles (γ would become Γ) */
+.katex { text-transform: none; letter-spacing: normal; }
+
+/* numbered display equations: number on the right; script.js shrinks wide
+   equations to fit, and they scroll sideways only past that */
+.eq {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 22px 0;
+  padding: 2px 20px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+/* auto-render wraps each formula in a span: let it fill the row and scroll if too wide */
+.eq > * {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(44, 62, 80, 0.3) transparent;
+}
+.eq .katex-display { margin: 0.75em 0; padding: 2px 0; }
+.eq[data-eq]::after {
+  content: attr(data-eq);
+  flex: none;
+  font-family: KaTeX_Main, "Times New Roman", serif;
+  font-size: 1.1em;
+  color: var(--ink-soft);
+}
+
+/* ---- algorithm stepper, knob note ---- */
+
+.steps {
+  list-style: none;
+  counter-reset: step;
+  padding: 0;
+  margin: 28px auto;
+  max-width: 720px;
+  display: grid;
+  gap: 12px;
+}
+
+.step {
+  counter-increment: step;
+  position: relative;
+  padding: 16px 20px 16px 60px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.step::before {
+  content: counter(step);
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--ink-deep);
+  color: #fff;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.step-title {
+  font-family: var(--font-head);
+  font-weight: 600;
+  color: var(--ink-deep);
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.step p { margin: 0; font-size: 0.92rem; color: var(--ink-soft); text-align: left; }
+
+.knobs {
+  margin: 22px auto 0;
+  max-width: 720px;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+/* ---- clickable legend pills ---- */
+.rlegend {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 12px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.rlegend:hover { border-color: var(--sky); }
+.rlegend.active { background: var(--ink-deep); border-color: var(--ink-deep); color: #fff; }
+.rlegend > i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+
+.legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 10px;
+  margin-top: 16px;
+}
+
+/* static colour key under a chart */
+.key-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  margin-top: 14px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+.key-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.key-legend > span > i { width: 16px; height: 0; border-top: 3px solid; display: inline-block; }
+.key-legend > span > i.dash { border-top-style: dashed; }
+.key-legend > span > i.area { height: 10px; border: none; border-radius: 3px; }
+.key-legend > span > i.dot { width: 10px; height: 10px; border: none; border-radius: 50%; }
+.key-legend > span > i.ring { width: 10px; height: 10px; border: 2px solid; border-radius: 50%; background: #fff; }
+
+/* ---- shared chart chrome ---- */
+.chart-svg { display: block; width: 100%; height: auto; }
+
+.chart-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.chart-panel {
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px 6px;
+}
+
+.chart-panel h4 {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin: 0 0 6px;
+}
+
+/* ---- slider controls ---- */
+.sliders {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 22px;
+  margin-bottom: 18px;
+}
+
+.slider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+}
+
+.slider label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+}
+
+/* symbols must not be uppercased (γ -> Γ, l -> L) */
+.slider label.sym { text-transform: none; font-size: 0.95rem; letter-spacing: 0; }
+
+.slider input[type="range"] {
+  width: 128px;
+  accent-color: var(--sky-deep);
+  cursor: pointer;
+}
+
+.slider output {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-deep);
+  min-width: 3.6em;
+}
+
+.slider.muted { opacity: 0.45; }
+
+/* ---- readout pills ---- */
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 18px 0 0;
+}
+
+.stat {
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.stat b {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--ink-deep);
+}
+
+.stat.flag { background: var(--ink-deep); border-color: var(--ink-deep); color: #fff; }
+.stat.flag b { color: #fff; }
+
+.curve-note {
+  text-align: center;
+  margin: 16px auto 0;
+  max-width: 700px;
+  font-size: 0.92rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+/* ---- widget #1: discounting explorer ---- */
+#corridor-widget { max-width: 900px; }
+
+/* ---- widget #2: bound multipliers ---- */
+#bound-widget { max-width: 820px; }
+
+/* ---- widget #3: one ACPO update ---- */
+#update-widget { max-width: 920px; }
+
+.update-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 26px;
+  align-items: center;
+}
+
+.update-figure .key-legend { margin-top: 10px; gap: 6px 14px; font-size: 0.76rem; }
+
+.update-svg {
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.update-controls { display: grid; gap: 14px; }
+.update-controls .slider { justify-content: space-between; }
+.update-controls .slider label { min-width: 9.5em; }
+
+.mode-pill {
+  margin: 20px 0 12px;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--ink-deep);
+  color: #fff;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.mode-pill b { font-family: var(--font-head); font-weight: 600; }
+.mode-pill[hidden] { display: none; }
+
+.update-stats { display: grid; gap: 7px; }
+.update-stats .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 12px;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+.update-stats .row b { font-family: var(--font-mono); color: var(--ink-deep); white-space: nowrap; }
+
+/* ---- widgets #4/#5: learning curves ---- */
+#curves-widget, #recovery-widget { max-width: 940px; }
+
+/* ---- tables ---- */
+.rtable-wrap {
+  overflow-x: auto;
+  margin: 26px auto 0;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 18px;
+}
+
+.widget .rtable-wrap { background: rgba(255, 255, 255, 0.5); max-width: 620px; margin-top: 18px; }
+
+table.rtable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+table.rtable th,
+table.rtable td {
+  padding: 9px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+table.rtable th {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+table.rtable th:first-child,
+table.rtable td:first-child,
+table.rtable th.txt { text-align: left; }
+
+table.rtable td.task { font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-deep); }
+table.rtable td.num { font-family: var(--font-mono); }
+table.rtable td.txt { text-align: left; white-space: normal; color: var(--ink-soft); }
+table.rtable tr.ours td { font-weight: 700; color: var(--ink-deep); }
+table.rtable tr.dim td { opacity: 0.4; }
+table.rtable tbody tr:last-child td { border-bottom: none; }
+table.rtable td .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
+
+.ok-pill,
+.over-pill {
+  display: inline-block;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.ok-pill { background: rgba(95, 168, 85, 0.16); color: #3f7a37; }
+.over-pill { background: rgba(193, 101, 78, 0.15); color: #9a4532; }
+
+/* ---- collapsible hyperparameter table ---- */
+details.more {
+  margin: 26px 0 0;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 18px;
+}
+details.more summary {
+  cursor: pointer;
+  font-family: var(--font-head);
+  font-weight: 600;
+  color: var(--ink-deep);
+}
+details.more[open] summary { margin-bottom: 6px; }
+details.more .rtable-wrap { margin: 8px 0 4px; padding: 0; border: none; background: transparent; }
+
+@media (max-width: 760px) {
+  .chart-pair { grid-template-columns: 1fr; }
+  .update-layout { grid-template-columns: 1fr; }
+  .sliders { gap: 14px; }
+  .slider input[type="range"] { width: 104px; }
+  .update-controls .slider label { min-width: 0; }
+  /* long inline formulas make justified lines gappy on narrow screens */
+  .prose p { text-align: left; }
+  /* equation number above the formula, so the formula gets the full width */
+  .eq { flex-direction: column; align-items: stretch; gap: 0; padding: 6px 12px 2px; }
+  .eq[data-eq]::after { order: -1; align-self: flex-end; font-size: 0.85em; line-height: 1.2; }
+  .eq .katex-display { font-size: 0.9em; margin: 0.35em 0 0.6em; }
+  .widget .rtable-wrap { padding: 4px 8px; }
+  .widget table.rtable th,
+  .widget table.rtable td { padding: 7px 6px; font-size: 0.8rem; }
+}
